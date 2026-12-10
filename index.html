@@ -1,0 +1,333 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<style>
+:root{--bg:#120d1a;--card:#221a38;--rose:#E8795A;--gold:#F2C14E;--lav:#B79CED;--teal:#5BD1C0;--ink:#F4EFE9;--mut:#9a8fb0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);min-height:100vh;
+ background:radial-gradient(1200px 700px at 20% -10%,#3a2250 0%,transparent 60%),radial-gradient(900px 600px at 100% 0%,#2a1840 0%,transparent 55%),var(--bg)}
+.wrap{max-width:820px;margin:0 auto;padding:46px 28px 90px}
+.brand{font-family:'Fraunces',serif;font-weight:600;font-size:15px;letter-spacing:5px;text-transform:uppercase;color:var(--gold)}
+h1{font-family:'Fraunces',serif;font-weight:600;font-size:50px;line-height:1.05;margin:8px 0 12px}
+.sub{font-size:18px;color:var(--mut);max-width:620px;line-height:1.5}
+.stage{display:flex;align-items:center;gap:22px;margin:28px 0 10px}
+.avatar{position:relative;width:128px;height:128px;flex:none}
+.avatar .orb{display:block;transform-origin:60px 60px;animation:breathe 4.5s ease-in-out infinite;transition:transform .08s linear}
+.avatar.live .orb,.avatar.thinking .orb{animation:none}
+.avatar.thinking .orb{animation:sway 2.4s ease-in-out infinite}
+.rings{position:absolute;inset:0;pointer-events:none}
+.rings span{position:absolute;inset:16px;border:2px solid var(--lav);border-radius:50%;opacity:0}
+.avatar.hearing .rings span{animation:ring 1.6s ease-out infinite}
+.avatar.hearing .rings span:nth-child(2){animation-delay:.5s;border-color:var(--rose)}
+.avatar.hearing .rings span:nth-child(3){animation-delay:1s;border-color:var(--teal)}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes sway{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.03) rotate(3deg)}}
+@keyframes ring{0%{opacity:.6;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}
+.sline{flex:1}
+.status{font-size:19px;color:var(--ink);min-height:26px}
+.status.mut{color:var(--mut)}
+.status b{color:var(--lav);font-weight:600}
+.cam{display:none}
+.cam.on{display:block}
+#vid{width:88px;height:88px;border-radius:50%;object-fit:cover;transform:scaleX(-1);border:2px solid rgba(255,255,255,.14)}
+.controls{display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:wrap}
+.begin{background:linear-gradient(120deg,var(--rose),var(--gold));color:#1a1020;font-weight:600;font-size:19px;font-family:inherit;border:0;border-radius:40px;padding:16px 40px;cursor:pointer}
+.begin.live{background:rgba(255,255,255,.08);color:var(--ink)}
+.type{flex:1;min-width:220px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:30px;color:var(--ink);font-family:inherit;font-size:16px;padding:14px 20px;outline:none}
+.type::placeholder{color:#6f6488}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.chip{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--mut);font-size:14px;padding:8px 15px;border-radius:30px;cursor:pointer;font-family:inherit}
+.chip:hover{color:var(--ink);border-color:var(--lav)}
+#out{margin-top:36px}
+.head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+.mood{font-family:'Fraunces',serif;font-size:42px;font-weight:600;text-transform:capitalize}
+.badge{font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:6px 14px;border-radius:30px;background:rgba(91,209,192,.16);color:var(--teal)}
+.badge.lift{background:rgba(242,193,78,.18);color:var(--gold)}
+.choice{display:flex;gap:8px;align-items:center}
+.cbtn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--mut);font-family:inherit;font-size:14px;padding:7px 16px;border-radius:30px;cursor:pointer}
+.cbtn.on{background:var(--teal);color:#10231f;border-color:var(--teal);font-weight:600}
+.sensed{font-size:15px;color:var(--teal);margin-top:12px;font-style:italic}
+.note{font-size:20px;color:#d7cde8;margin:8px 0 22px;line-height:1.5;max-width:660px}
+.appr{display:grid;grid-template-columns:150px 1fr;gap:9px 14px;max-width:520px;margin-bottom:28px;align-items:center}
+.appr .k{font-size:14px;color:var(--mut);text-align:right}
+.appr .track{height:14px;background:rgba(255,255,255,.08);border-radius:7px;overflow:hidden}
+.appr .fill{height:100%;border-radius:7px}
+.song{display:flex;align-items:center;gap:18px;background:var(--card);border-radius:16px;padding:14px;margin-bottom:14px;border:1px solid rgba(255,255,255,.05)}
+.art{width:70px;height:70px;border-radius:10px;object-fit:cover;background:#2c2246;flex:none}
+.meta{flex:1;min-width:0}.t{font-size:19px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a{font-size:15px;color:var(--mut);margin-top:2px}.why{font-size:14px;color:var(--lav);margin-top:5px;font-style:italic}
+.play{width:52px;height:52px;border-radius:50%;border:0;background:var(--ink);color:#160f22;font-size:20px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
+.play.playing{background:var(--rose);color:#fff}.play.na{background:#2c2246;color:#6f6488;cursor:default}
+.load{color:var(--mut);font-size:18px;margin-top:10px}
+.ptt{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--mut);font-family:inherit;font-size:15px;padding:15px 22px;border-radius:40px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.ptt.rec{background:var(--rose);color:#fff}
+.sam{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 26px;font-size:15px;color:var(--mut)}
+.sam .samb button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:12px;font-size:20px;padding:4px 9px;cursor:pointer;margin-right:4px}
+.sam .samstat{color:var(--teal);font-size:13px}
+.samthx{color:var(--teal)}
+#journal{margin-top:40px}
+.jhead{font-size:14px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin-bottom:10px}
+.jrow{display:flex;gap:10px;flex-wrap:wrap}
+.jp{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:30px;padding:7px 14px;font-size:14px;color:var(--mut)}
+.jp b{color:var(--lav);font-weight:600;text-transform:capitalize}
+.foot{margin-top:46px;color:#6f6488;font-size:14px}
+</style></head>
+<body><div class="wrap">
+<div class="brand">Resonance</div>
+<h1>Music for how you<br>actually feel.</h1>
+<p class="sub">Press begin and just talk — like telling a friend. It hears your words, your tone, and your face, reads what's underneath, and keeps the music coming. Name a genre, or ask for a movie, show, book, or podcast instead.</p>
+<div class="stage">
+  <div class="avatar" id="av">
+    <div class="rings"><span></span><span></span><span></span></div>
+    <svg class="orb" viewBox="0 0 120 120" width="128" height="128">
+      <defs><radialGradient id="g" cx="40%" cy="34%" r="78%"><stop offset="0%" stop-color="#F7D37A"/><stop offset="45%" stop-color="#E8795A"/><stop offset="100%" stop-color="#9a6fe0"/></radialGradient></defs>
+      <circle cx="60" cy="60" r="46" fill="url(#g)"/>
+      <path id="browL" d="M40 45 Q47 43 55 45" stroke="#160f22" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path id="browR" d="M80 45 Q73 43 65 45" stroke="#160f22" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <g id="eyes"><circle cx="47" cy="57" r="7" fill="#160f22"/><circle cx="73" cy="57" r="7" fill="#160f22"/></g>
+      <path id="mouth" d="M46 80 Q60 84 74 80" stroke="#160f22" stroke-width="4" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="sline"><div class="status mut" id="status">Press begin whenever you're ready.</div></div>
+  <div class="cam" id="cam"><video id="vid" muted playsinline></video></div>
+</div>
+<div class="controls">
+  <button class="begin" id="begin">Begin</button>
+  <button class="ptt" id="ptt">⌥ hold to talk</button>
+  <input class="type" id="type" placeholder="…or just type and press enter">
+</div>
+<div class="chips" id="chips">
+  <div class="chip">I got the promotion I asked for. Now I have to tell my team I'm their boss.</div>
+  <div class="chip">Everyone went home for break and the apartment is so quiet.</div>
+  <div class="chip">Aced the final, sun's out, nothing to do all weekend.</div>
+  <div class="chip">A cozy movie for a rainy night.</div>
+</div>
+<div id="out"></div>
+<div id="journal"></div>
+<div class="foot">Mood + transcription run locally on your Mac (Ollama + Whisper). Voice & face analysis stay in your browser. Previews from Apple Music. A reflective companion — not a clinical or crisis tool. CS 6130.</div>
+</div>
+<audio id="au"></audio>
+<script>
+const au=document.getElementById('au'),av=document.getElementById('av'),orb=av.querySelector('.orb'),
+ statusEl=document.getElementById('status'),beginBtn=document.getElementById('begin'),typeIn=document.getElementById('type'),
+ mouth=document.getElementById('mouth'),eyes=document.getElementById('eyes'),browL=document.getElementById('browL'),browR=document.getElementById('browR'),
+ cam=document.getElementById('cam'),vid=document.getElementById('vid');
+let cur=null, LAST={}; const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function say(h,mut){ statusEl.innerHTML=h; statusEl.className='status'+(mut?' mut':''); }
+function setRings(on){ av.classList.toggle('hearing',on); }
+/* working memory (this sitting) + long-term journal */
+const GAP=30*60*1000;
+function loadCtx(){ try{ const c=JSON.parse(localStorage.getItem('reso_ctx')||'null'); if(!c)return {turns:[],last:0};
+  const now=Date.now(), same=new Date(c.last).toDateString()===new Date(now).toDateString();
+  if(now-c.last>GAP||!same) return {turns:[],last:0}; return c; }catch(e){return {turns:[],last:0};} }
+let CTX=loadCtx();
+function loadEval(){ try{ return JSON.parse(localStorage.getItem('reso_eval')||'[]'); }catch(e){ return []; } }
+function recordEval(mood,sysP,userV){ const e=loadEval(); e.push({ts:Date.now(),mood,sysP,userV}); try{ localStorage.setItem('reso_eval',JSON.stringify(e.slice(-200))); }catch(x){} }
+function evalStat(){ const e=loadEval(); if(e.length<2)return ''; const w=e.filter(x=>Math.abs((x.sysP||3)-(x.userV||3))<=1).length; return `On ${e.length} check-ins, the read matched your own rating within 1 point ${Math.round(w/e.length*100)}% of the time.`; }
+function buildHistory(){ return CTX.turns.slice(-2).map(t=>`"${t.text}" (felt ${t.mood})`).join("; "); }
+function pushCtx(text,mood){ CTX.turns.push({text:text.slice(0,120),mood}); CTX.turns=CTX.turns.slice(-3); CTX.last=Date.now();
+  try{ localStorage.setItem('reso_ctx',JSON.stringify(CTX)); }catch(e){} }
+function loadJournal(){ try{ return JSON.parse(localStorage.getItem('reso_journal')||'[]'); }catch(e){ return []; } }
+function addJournal(mood,medium){ if(!mood)return; const j=loadJournal(); j.push({ts:Date.now(),mood,medium}); try{ localStorage.setItem('reso_journal',JSON.stringify(j.slice(-80))); }catch(e){} renderJournal(); }
+function relTime(ts){ const m=(Date.now()-ts)/60000; if(m<1)return'just now'; if(m<60)return Math.round(m)+'m ago';
+  if(new Date(ts).toDateString()===new Date().toDateString())return Math.round(m/60)+'h ago';
+  const days=Math.round((new Date().setHours(0,0,0,0)-new Date(ts).setHours(0,0,0,0))/86400000);
+  if(days===1)return'yesterday'; if(days<7)return days+'d ago';
+  return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+function renderJournal(){ const el=document.getElementById('journal'); if(!el)return; const j=loadJournal().slice(-8).reverse();
+  el.innerHTML = j.length ? '<div class="jhead">Your recent moods</div><div class="jrow">'+j.map(e=>`<span class="jp"><b>${esc(e.mood)}</b> · ${relTime(e.ts)}</span>`).join('')+'</div>' : ''; }
+
+/* empathic face (visual only, no voice) */
+let curV=0.15;
+function setExpr(v,a){ v=cl(v,-1,1);a=cl(a||0,0,1);curV=v;
+ mouth.setAttribute('d',`M46 80 Q60 ${(80+9*v).toFixed(1)} 74 80`);
+ eyes.setAttribute('transform',`translate(60 57) scale(${(1+0.2*a).toFixed(2)}) translate(-60 -57)`);
+ const neg=Math.max(0,-v);
+ browL.setAttribute('d',`M40 ${(45-2*a).toFixed(1)} Q47 ${(43-6*neg-2*a).toFixed(1)} 55 ${(45+3*neg).toFixed(1)}`);
+ browR.setAttribute('d',`M80 ${(45-2*a).toFixed(1)} Q73 ${(43-6*neg-2*a).toFixed(1)} 65 ${(45+3*neg).toFixed(1)}`);
+}
+setExpr(0.15,0);
+
+/* ---- session: mic + camera, continuous, hands-free ---- */
+let active=false, micStream=null, camStream=null, ac=null, analyser=null, buf=null, vad=null;
+let recording=false, mediaRec=null, chunks=[], feat=null, uStart=0, spoke=false, silence=0, busy=false;
+let faceReady=false, faceLoop=null, faceAcc=null;
+const SPEAK=0.02, HANG_MS=1100, MIN_MS=600;
+
+function autoCorrelate(b,sr){let n=b.length,rms=0;for(let i=0;i<n;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/n);if(rms<0.008)return -1;
+ let c=new Float32Array(n);for(let i=0;i<n;i++)for(let j=0;j<n-i;j++)c[i]+=b[j]*b[j+i];
+ let d=0;while(d<n-1&&c[d]>c[d+1])d++;let mv=-1,mp=-1;for(let i=d;i<n;i++){if(c[i]>mv){mv=c[i];mp=i;}}
+ if(mp<=0)return -1;let x1=c[mp-1]||0,x2=c[mp]||0,x3=c[mp+1]||0,a=(x1+x3-2*x2)/2,bb=(x3-x1)/2;if(a)mp=mp-bb/(2*a);return sr/mp;}
+
+async function loadFace(){ if(faceReady)return true;
+ try{ await faceapi.nets.tinyFaceDetector.loadFromUri('/models'); await faceapi.nets.faceExpressionNet.loadFromUri('/models'); faceReady=true; return true; }catch(e){ return false; } }
+
+async function begin(){
+  if(active){ end(); return; }
+  say("<b>Waking up…</b> allow the mic and camera.");
+  try{ micStream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ say("I need the microphone to listen.",true); return; }
+  try{ ac=new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended'){ await ac.resume(); } }catch(e){}
+  const src=ac.createMediaStreamSource(micStream);
+  analyser=ac.createAnalyser(); analyser.fftSize=1024; src.connect(analyser); buf=new Float32Array(analyser.fftSize);
+  active=true; busy=false; recording=false; beginBtn.textContent='End'; beginBtn.classList.add('live'); av.classList.add('live');
+  say("<b>I'm listening.</b> Just talk — I'll jump in when you pause.");
+  startListening();
+  startCamera();   // best-effort, never blocks listening
+}
+async function startCamera(){
+  try{
+    if(!(await loadFace())) return;
+    const cs=await navigator.mediaDevices.getUserMedia({video:{width:320,height:240}});
+    if(!active){ cs.getTracks().forEach(t=>t.stop()); return; }
+    camStream=cs; vid.srcObject=camStream; await vid.play(); cam.classList.add('on');
+    faceAcc=fresh(); if(faceLoop)clearInterval(faceLoop); faceLoop=setInterval(scanFace,350);
+  }catch(e){}
+}
+function end(){
+  active=false; beginBtn.textContent='Begin'; beginBtn.classList.remove('live'); av.classList.remove('live'); setRings(false);
+  if(vad)clearInterval(vad); vad=null; if(faceLoop)clearInterval(faceLoop); faceLoop=null;
+  if(mediaRec&&recording){try{mediaRec.stop();}catch(e){}} recording=false;
+  if(micStream)micStream.getTracks().forEach(t=>t.stop()); if(camStream)camStream.getTracks().forEach(t=>t.stop()); micStream=null; camStream=null; try{vid.srcObject=null;}catch(e){}
+  if(ac){try{ac.close();}catch(e){}} cam.classList.remove('on'); setExpr(0.15,0);
+  say("Paused. Press begin to pick it back up.",true);
+}
+function fresh(){return {happy:0,sad:0,angry:0,fearful:0,disgusted:0,surprised:0,neutral:0,n:0};}
+async function scanFace(){ let r; try{ r=await faceapi.detectSingleFace(vid,new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.3})).withFaceExpressions(); }catch(e){return;}
+  if(!r)return; const e=r.expressions; for(const k in faceAcc){if(k!=='n')faceAcc[k]+=e[k]||0;} faceAcc.n++;
+  let v=(e.happy||0)-((e.sad||0)+(e.angry||0)+(e.fearful||0)+(e.disgusted||0)); const a=Math.min((e.surprised||0)+(e.angry||0)+(e.happy||0)*.4,1);
+  if(Math.abs(v)<0.3) v=0.12;
+  if(!av.classList.contains('thinking')) setExpr(v*0.8,a);
+}
+function faceSummary(){ if(!faceAcc||faceAcc.n<3)return "";
+  const avg={};for(const k in faceAcc){if(k!=='n')avg[k]=faceAcc[k]/faceAcc.n;}
+  const nn=Object.entries(avg).filter(([k])=>k!=='neutral').sort((a,b)=>b[1]-a[1]);
+  if(!nn.length || nn[0][1]<0.35) return "relaxed, neutral face (no strong expression \u2014 normal, not a negative sign)";
+  const second=nn[1]&&nn[1][1]>0.25?', some '+nn[1][0]:'';
+  return `a clear ${nn[0][0]} expression${second}`; }
+
+function startListening(){
+  vad=setInterval(()=>{
+    if(!active) return;
+    analyser.getFloatTimeDomainData(buf);
+    let rms=0; for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/buf.length);
+    orb.style.transform='scale('+(1+Math.min(rms*8,0.4)).toFixed(3)+')';
+    const playing=!au.paused && !au.ended;
+    if(playing||busy){ setRings(false); return; }
+    if(rms>SPEAK){
+      if(!recording) startUtterance();
+      silence=0; spoke=true;
+    }
+    if(recording){
+      feat.eSum+=rms; feat.eCnt++; feat.frames++;
+      if(rms>0.015){ feat.voiced++; const p=autoCorrelate(buf,ac.sampleRate); if(p>70&&p<450)feat.pitches.push(p); }
+      if(rms<=SPEAK){ silence++; if(spoke && silence*50>HANG_MS && (performance.now()-uStart)>MIN_MS) endUtterance(); }
+    }
+  },50);
+}
+function startUtterance(){
+  chunks=[]; feat={eSum:0,eCnt:0,voiced:0,frames:0,pitches:[]}; uStart=performance.now(); spoke=false; silence=0;
+  faceAcc=fresh();
+  mediaRec=new MediaRecorder(micStream); mediaRec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);}; mediaRec.start();
+  recording=true; setRings(true); say("<b>Listening…</b>");
+}
+function summarize(f){ f=f||feat; if(!f||f.eCnt<4)return "";
+  const meanE=f.eSum/f.eCnt, ps=f.pitches, meanP=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:0,
+   pVar=ps.length>3?Math.sqrt(ps.reduce((a,b)=>a+(b-meanP)*(b-meanP),0)/ps.length):0, vr=f.frames?f.voiced/f.frames:0;
+  const parts=[];
+  if(meanE>0.10) parts.push('loud and energetic');
+  else if(meanE<0.015) parts.push('quiet and subdued');
+  if(pVar>40) parts.push('very animated, lively pitch');
+  else if(ps.length>4 && pVar<9) parts.push('notably flat tone');
+  if(vr<0.25) parts.push('hesitant, with long pauses');
+  if(!parts.length) return 'an even, relaxed tone';   // normal voice = neutral, not sad
+  return parts.join('; ');
+}
+function endUtterance(){
+  recording=false; setRings(false); busy=true; const voice=summarize(); const face=faceOn()?faceSummary():"";
+  av.classList.add('thinking'); setExpr(-0.05,0.1); say("<b>mm, let me find something…</b>");
+  mediaRec.onstop=async()=>{
+    const blob=new Blob(chunks,{type:(chunks[0]&&chunks[0].type)||'audio/mp4'});
+    let text='';
+    try{ const r=await fetch('/transcribe',{method:'POST',headers:{'Content-Type':blob.type||'audio/mp4'},body:blob}); text=(await r.json()).text||''; }catch(e){}
+    if(!text.trim()){ av.classList.remove('thinking'); busy=false; say("I didn't catch that — try again.",true); return; }
+    await respond(text, voice, face);
+    busy=false;
+    if(active) say("I'm still here — tell me more, or just sit with it.",true);
+  };
+  mediaRec.stop();
+}
+function faceOn(){ return cam.classList.contains('on'); }
+
+async function respond(text, voice, face, prefer){
+  LAST={text,voice,face};
+  if(CTX.last && (Date.now()-CTX.last>GAP || new Date(CTX.last).toDateString()!==new Date().toDateString())) CTX={turns:[],last:0};
+  const out=document.getElementById('out'); out.innerHTML='<div class="load">finding your songs…</div>';
+  let data;
+  try{ const r=await fetch('/suggest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice,face,history:buildHistory(),prefer:prefer||''})});
+    data=await r.json(); if(data.error)throw 0; }catch(e){ av.classList.remove('thinking'); say("Hmm — is Ollama running?",true); out.innerHTML=''; return; }
+  const lift=(data.strategy||'').toLowerCase()==='lift', ap=data.appraisal||{}, pv=((ap.pleasantness||3)-3)/2;
+  av.classList.remove('thinking'); setExpr(cl(pv,-1,1),0.15);
+  if(!prefer){ pushCtx(text,data.mood||''); addJournal(data.mood||'', data.medium||'music'); }
+  const sensed=(data.sensed||'').trim();
+  const bars=[['How pleasant',ap.pleasantness],['Sense of control',ap.control],['Self-responsibility',ap.self_responsibility],['Other-responsibility',ap.other_responsibility]]
+    .filter(b=>b[1]).map(b=>`<div class="k">${b[0]}</div><div class="track"><div class="fill" style="width:${b[1]/5*100}%;background:${b[1]>=3?'var(--teal)':'var(--rose)'}"></div></div>`).join('');
+  out.innerHTML=`<div class="head"><div class="mood">${esc(data.mood||'')}</div><div class="choice"><button class="cbtn ${!lift?'on':''}" data-s="match">Sit with it</button><button class="cbtn ${lift?'on':''}" data-s="lift">Lift me</button></div></div>
+    ${sensed?`<div class="sensed">🎧 Sensed: ${esc(sensed)}</div>`:''}<div class="note">${esc(data.note||'')}</div>
+    ${bars?`<div class="appr">${bars}</div>`:''}<div class="sam"><span class="samq">Did that read right?</span><span class="samb">${[1,2,3,4,5].map(v=>`<button data-v="${v}">${['😞','🙁','😐','🙂','😄'][v-1]}</button>`).join('')}</span><span class="samstat">${evalStat()}</span></div><div id="list"></div>`;
+  { const _p=data.appraisal||{}, _sysP=_p.pleasantness||3, _mood=data.mood||'';
+    out.querySelectorAll('.samb button').forEach(b=>b.onclick=()=>{ recordEval(_mood,_sysP,+b.dataset.v); out.querySelector('.samb').innerHTML='<span class="samthx">thanks ✓</span>'; out.querySelector('.samstat').textContent=evalStat(); }); }
+  out.querySelectorAll('.cbtn').forEach(b=>b.onclick=()=>{ if((b.dataset.s==='lift')!==lift && !busy){ busy=true; av.classList.add('thinking'); say("<b>mm, changing it up…</b>"); respond(LAST.text,LAST.voice,LAST.face,b.dataset.s).then(()=>{busy=false;}); } });
+  const list=document.getElementById('list');
+  for(const s of (data.songs||[]).slice(0,5)){
+    const id='s'+Math.random().toString(36).slice(2,8);
+    list.insertAdjacentHTML('beforeend',`<div class="song" id="${id}"><img class="art" alt=""/>
+      <div class="meta"><div class="t">${esc(s.title)}</div><div class="a">${esc(s.artist)}</div><div class="why">${esc(s.reason||'')}</div></div>
+      <button class="play na">♪</button></div>`);
+    fetch('/itunes?term='+encodeURIComponent((s.artist||'')+' '+(s.title||''))+'&media='+(data.medium||'music')).then(r=>r.json()).then(it=>{
+      const el=document.getElementById(id); if(!el)return;
+      if(it.art)el.querySelector('.art').src=it.art; if(it.track)el.querySelector('.t').textContent=it.track; if(it.artist)el.querySelector('.a').textContent=it.artist;
+      const btn=el.querySelector('.play');
+      if(it.preview){ btn.classList.remove('na'); btn.textContent='▶';
+        btn.onclick=()=>{ if(cur===btn&&!au.paused){au.pause();btn.classList.remove('playing');btn.textContent='▶';return;}
+          document.querySelectorAll('.play.playing').forEach(b=>{b.classList.remove('playing');b.textContent='▶';});
+          au.src=it.preview; au.play(); cur=btn; btn.classList.add('playing'); btn.textContent='⏸'; };
+      } else if(it.url){ btn.classList.remove('na'); btn.textContent='↗'; btn.title='Open'; btn.onclick=()=>window.open(it.url,'_blank'); } else { btn.classList.remove('na'); btn.textContent='↗'; btn.title='Find it'; btn.onclick=()=>window.open('https://duckduckgo.com/?q='+encodeURIComponent((s.title||'')+' '+(s.artist||'')+' '+(data.medium||'')),'_blank'); }
+    }).catch(()=>{});
+  }
+}
+au.onended=()=>document.querySelectorAll('.play.playing').forEach(b=>{b.classList.remove('playing');b.textContent='▶';});
+beginBtn.onclick=begin;
+const ptt=document.getElementById('ptt');
+let pStream=null,pAC=null,pAnal=null,pLoop=null,pRec=null,pChunks=[],pFeat=null,pActive=false;
+async function pttDown(ev){ if(ev)ev.preventDefault(); if(active||busy||pActive)return; pActive=true;
+  try{ pStream=await navigator.mediaDevices.getUserMedia({audio:true}); }catch(e){ pActive=false; say("I need the mic.",true); return; }
+  pAC=new (window.AudioContext||window.webkitAudioContext)(); if(pAC.state==='suspended'){try{await pAC.resume();}catch(e){}} const src=pAC.createMediaStreamSource(pStream); pAnal=pAC.createAnalyser(); pAnal.fftSize=1024; src.connect(pAnal);
+  const buf=new Float32Array(pAnal.fftSize); pFeat={eSum:0,eCnt:0,voiced:0,frames:0,pitches:[]};
+  pLoop=setInterval(()=>{ pAnal.getFloatTimeDomainData(buf); let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+    pFeat.eSum+=rms;pFeat.eCnt++;pFeat.frames++; if(rms>0.015){pFeat.voiced++;const p=autoCorrelate(buf,pAC.sampleRate);if(p>70&&p<450)pFeat.pitches.push(p);}
+    orb.style.transform='scale('+(1+Math.min(rms*8,0.4)).toFixed(3)+')'; },50);
+  pChunks=[]; pRec=new MediaRecorder(pStream); pRec.ondataavailable=e=>{if(e.data&&e.data.size)pChunks.push(e.data);}; pRec.start();
+  ptt.classList.add('rec'); av.classList.add('live'); setRings(true); say("<b>Recording…</b> release to send.");
+}
+async function pttUp(){ if(!pActive||!pRec)return; pActive=false; ptt.classList.remove('rec'); setRings(false); av.classList.remove('live');
+  const voice=summarize(pFeat);
+  pRec.onstop=async()=>{ if(pLoop)clearInterval(pLoop); if(pStream)pStream.getTracks().forEach(t=>t.stop()); if(pAC){try{pAC.close();}catch(e){}}
+    const blob=new Blob(pChunks,{type:(pChunks[0]&&pChunks[0].type)||'audio/mp4'}); busy=true; av.classList.add('thinking'); say("<b>mm, let me find something…</b>");
+    let text=''; try{const r=await fetch('/transcribe',{method:'POST',headers:{'Content-Type':blob.type||'audio/mp4'},body:blob});text=(await r.json()).text||'';}catch(e){}
+    pRec=null; if(!text.trim()){ av.classList.remove('thinking'); busy=false; say("Didn't catch that — hold and try again.",true); return; }
+    await respond(text, voice, faceOn()?faceSummary():""); busy=false; };
+  pRec.stop();
+}
+ptt.addEventListener('mousedown',pttDown); ptt.addEventListener('touchstart',pttDown,{passive:false});
+window.addEventListener('mouseup',pttUp); ptt.addEventListener('touchend',pttUp);
+async function typed(t){ if(!t.trim())return; busy=true; av.classList.add('thinking'); setExpr(-0.05,.1); say("<b>mm, let me find something…</b>"); await respond(t,"",faceOn()?faceSummary():""); busy=false; if(active)say("I'm still here — tell me more.",true); }
+typeIn.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const v=typeIn.value; typeIn.value=''; typed(v); }});
+document.getElementById('chips').onclick=e=>{ if(e.target.classList.contains('chip')) typed(e.target.textContent); };
+renderJournal();
+</script>
+</body></html>
