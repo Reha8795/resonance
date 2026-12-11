@@ -8,8 +8,6 @@
 
 > **Music for how you actually feel.** A local, multimodal affective companion that listens to your *words*, your *tone*, and your *face*, reads the emotion underneath using **appraisal theory**, and plays music to **match** your mood — or **lift** it. You stay in control, and nothing about you ever leaves your machine.
 
-Built for **CS 6130 — Affective Computing** (Prof. Stacy Marsella, Northeastern University).
-
 ![Resonance](docs/hero.png)
 
 ---
