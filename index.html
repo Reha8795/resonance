@@ -128,6 +128,11 @@ let CTX=loadCtx();
 function loadEval(){ try{ return JSON.parse(localStorage.getItem('reso_eval')||'[]'); }catch(e){ return []; } }
 function recordEval(mood,sysP,userV){ const e=loadEval(); e.push({ts:Date.now(),mood,sysP,userV}); try{ localStorage.setItem('reso_eval',JSON.stringify(e.slice(-200))); }catch(x){} }
 function evalStat(){ const e=loadEval(); if(e.length<2)return ''; const w=e.filter(x=>Math.abs((x.sysP||3)-(x.userV||3))<=1).length; return `On ${e.length} check-ins, the read matched your own rating within 1 point ${Math.round(w/e.length*100)}% of the time.`; }
+function buildCalib(){ const e=loadEval(); if(e.length<4)return ''; let s=0,n=0; for(const x of e){ if(x.userV&&x.sysP){ s+=(x.userV-x.sysP); n++; } } if(n<4)return ''; const bias=s/n;
+  if(bias>=1) return `This person tends to rate their own feeling about ${bias.toFixed(1)} points MORE pleasant than a literal read; nudge pleasantness up a little.`;
+  if(bias<=-1) return `This person tends to rate their own feeling about ${(-bias).toFixed(1)} points LESS pleasant than a literal read; nudge pleasantness down a little.`;
+  return ''; }
+function calibBias(){ const e=loadEval(); if(e.length<4)return 0; let s=0,n=0; for(const x of e){ if(x.userV&&x.sysP){ s+=(x.userV-x.sysP); n++; } } if(n<4)return 0; return Math.max(-2,Math.min(2, s/n)); }
 function buildHistory(){ return CTX.turns.slice(-2).map(t=>`"${t.text}" (felt ${t.mood})`).join("; "); }
 function pushCtx(text,mood){ CTX.turns.push({text:text.slice(0,120),mood}); CTX.turns=CTX.turns.slice(-3); CTX.last=Date.now();
   try{ localStorage.setItem('reso_ctx',JSON.stringify(CTX)); }catch(e){} }
@@ -196,19 +201,23 @@ function end(){
   if(ac){try{ac.close();}catch(e){}} cam.classList.remove('on'); setExpr(0.15,0);
   say("Paused. Press begin to pick it back up.",true);
 }
-function fresh(){return {happy:0,sad:0,angry:0,fearful:0,disgusted:0,surprised:0,neutral:0,n:0};}
+function fresh(){return {happy:0,sad:0,angry:0,fearful:0,disgusted:0,surprised:0,neutral:0,det:0,n:0};}
 async function scanFace(){ let r; try{ r=await faceapi.detectSingleFace(vid,new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.3})).withFaceExpressions(); }catch(e){return;}
-  if(!r)return; const e=r.expressions; for(const k in faceAcc){if(k!=='n')faceAcc[k]+=e[k]||0;} faceAcc.n++;
+  if(!r)return; const e=r.expressions; for(const k in e){ if(k in faceAcc) faceAcc[k]+=e[k]||0; } faceAcc.det+=(r.detection&&r.detection.score)||0; faceAcc.n++;
   let v=(e.happy||0)-((e.sad||0)+(e.angry||0)+(e.fearful||0)+(e.disgusted||0)); const a=Math.min((e.surprised||0)+(e.angry||0)+(e.happy||0)*.4,1);
   if(Math.abs(v)<0.3) v=0.12;
   if(!av.classList.contains('thinking')) setExpr(v*0.8,a);
 }
 function faceSummary(){ if(!faceAcc||faceAcc.n<3)return "";
-  const avg={};for(const k in faceAcc){if(k!=='n')avg[k]=faceAcc[k]/faceAcc.n;}
+  const avg={};for(const k in faceAcc){if(k!=='n'&&k!=='det')avg[k]=faceAcc[k]/faceAcc.n;}
+  const det=faceAcc.det/faceAcc.n;   // mean face-detection confidence (0..1)
   const nn=Object.entries(avg).filter(([k])=>k!=='neutral').sort((a,b)=>b[1]-a[1]);
+  if(det<0.55) return "face not clearly detected (low confidence, ignore the face)";
   if(!nn.length || nn[0][1]<0.35) return "relaxed, neutral face (no strong expression \u2014 normal, not a negative sign)";
+  const strength=nn[0][1];
+  const conf=(det>0.8&&strength>0.6)?"high confidence":(det>0.65&&strength>0.45)?"moderate confidence":"low confidence";
   const second=nn[1]&&nn[1][1]>0.25?', some '+nn[1][0]:'';
-  return `a clear ${nn[0][0]} expression${second}`; }
+  return `a ${nn[0][0]} expression${second} (${conf})`; }
 
 function startListening(){
   vad=setInterval(()=>{
@@ -235,15 +244,26 @@ function startUtterance(){
   mediaRec=new MediaRecorder(micStream); mediaRec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);}; mediaRec.start();
   recording=true; setRings(true); say("<b>Listening…</b>");
 }
+let vbase=null;   // speaker's running vocal baseline {e,pv,vr,n}
 function summarize(f){ f=f||feat; if(!f||f.eCnt<4)return "";
   const meanE=f.eSum/f.eCnt, ps=f.pitches, meanP=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:0,
    pVar=ps.length>3?Math.sqrt(ps.reduce((a,b)=>a+(b-meanP)*(b-meanP),0)/ps.length):0, vr=f.frames?f.voiced/f.frames:0;
   const parts=[];
-  if(meanE>0.10) parts.push('loud and energetic');
-  else if(meanE<0.015) parts.push('quiet and subdued');
-  if(pVar>40) parts.push('very animated, lively pitch');
-  else if(ps.length>4 && pVar<9) parts.push('notably flat tone');
-  if(vr<0.25) parts.push('hesitant, with long pauses');
+  if(vbase && vbase.n>=2){                 // speaker-relative, once we know their usual
+    if(meanE>vbase.e*1.5) parts.push('louder and more energetic than their usual');
+    else if(meanE<vbase.e*0.6) parts.push('quieter and more subdued than their usual');
+    if(vbase.pv>0 && pVar>vbase.pv*1.6) parts.push('more animated pitch than usual');
+    else if(vbase.pv>0 && ps.length>4 && pVar<vbase.pv*0.5) parts.push('flatter tone than their usual');
+    if(vbase.vr>0 && vr<vbase.vr*0.6) parts.push('more hesitant than usual, longer pauses');
+  } else {                                 // absolute thresholds until a baseline exists
+    if(meanE>0.10) parts.push('loud and energetic');
+    else if(meanE<0.015) parts.push('quiet and subdued');
+    if(pVar>40) parts.push('very animated, lively pitch');
+    else if(ps.length>4 && pVar<9) parts.push('notably flat tone');
+    if(vr<0.25) parts.push('hesitant, with long pauses');
+  }
+  if(!vbase) vbase={e:meanE,pv:pVar,vr:vr,n:1};   // seed, then EMA-update the baseline
+  else { const a=0.4; vbase.e=(1-a)*vbase.e+a*meanE; vbase.pv=pVar>0?(vbase.pv?(1-a)*vbase.pv+a*pVar:pVar):vbase.pv; vbase.vr=(1-a)*vbase.vr+a*vr; vbase.n++; }
   if(!parts.length) return 'an even, relaxed tone';   // normal voice = neutral, not sad
   return parts.join('; ');
 }
@@ -268,13 +288,13 @@ async function respond(text, voice, face, prefer){
   if(CTX.last && (Date.now()-CTX.last>GAP || new Date(CTX.last).toDateString()!==new Date().toDateString())) CTX={turns:[],last:0};
   const out=document.getElementById('out'); out.innerHTML='<div class="load">finding your songs…</div>';
   let data;
-  try{ const r=await fetch('/suggest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice,face,history:buildHistory(),prefer:prefer||''})});
+  try{ const r=await fetch('/suggest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,voice,face,history:buildHistory(),prefer:prefer||'',calib:buildCalib(),calib_bias:calibBias()})});
     data=await r.json(); if(data.error)throw 0; }catch(e){ av.classList.remove('thinking'); say("Hmm — is Ollama running?",true); out.innerHTML=''; return; }
   const lift=(data.strategy||'').toLowerCase()==='lift', ap=data.appraisal||{}, pv=((ap.pleasantness||3)-3)/2;
   av.classList.remove('thinking'); setExpr(cl(pv,-1,1),0.15);
   if(!prefer){ pushCtx(text,data.mood||''); addJournal(data.mood||'', data.medium||'music'); }
   const sensed=(data.sensed||'').trim();
-  const bars=[['How pleasant',ap.pleasantness],['Sense of control',ap.control],['Self-responsibility',ap.self_responsibility],['Other-responsibility',ap.other_responsibility]]
+  const bars=[['How pleasant',ap.pleasantness],['Energy / arousal',ap.arousal],['Sense of control',ap.control],['Self-responsibility',ap.self_responsibility],['Other-responsibility',ap.other_responsibility]]
     .filter(b=>b[1]).map(b=>`<div class="k">${b[0]}</div><div class="track"><div class="fill" style="width:${b[1]/5*100}%;background:${b[1]>=3?'var(--teal)':'var(--rose)'}"></div></div>`).join('');
   out.innerHTML=`<div class="head"><div class="mood">${esc(data.mood||'')}</div><div class="choice"><button class="cbtn ${!lift?'on':''}" data-s="match">Sit with it</button><button class="cbtn ${lift?'on':''}" data-s="lift">Lift me</button></div></div>
     ${sensed?`<div class="sensed">🎧 Sensed: ${esc(sensed)}</div>`:''}<div class="note">${esc(data.note||'')}</div>

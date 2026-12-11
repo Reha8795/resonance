@@ -17,8 +17,19 @@ Their words: "{text}"
 Voice cues: {voice}
 Face cues: {face}
 Recent context this sitting (continuity only; may be empty): {history}
+Calibration for THIS person (may be empty): {calib}
 
-Using appraisal theory, read the emotion honestly — it may be positive, neutral, or mixed, so do NOT assume a darker feeling is hidden; take the words at face value unless a STRONG cue clearly says otherwise. The WORDS are the primary signal. Voice and face are SECONDARY cues that only matter when strong and consistent. A neutral, flat, or non-smiling face is NOT negative — people don't smile constantly, so never lower the mood just because the face looks neutral; only let the body override the words when the voice or face signal is clearly strong. Use the recent context only to follow the thread (e.g. 'something more upbeat' refers to the last set); weight the CURRENT message and current voice/face most. Rate the appraisals (1-5). Then recommend five things for this mood.
+Read the emotion with appraisal theory. The channels are RANKED and you must respect the ranking:
+1. WORDS are primary. They carry WHAT happened — the event, who caused it, the situation. They set the emotional territory and its sign (positive / negative / mixed). Take them at face value unless they are vague.
+2. VOICE is a secondary cue. It refines the SHADE within what the words set (energetic vs. flat, steady vs. shaky) — never the territory.
+3. FACE is the WEAKEST cue. Trust it only when its stated confidence is high; treat a low-confidence or neutral face as no signal. Facial expression is unreliable, so it may only nudge.
+HARD RULES:
+- Voice and face may shift the shade but must NOT flip the sign of a clearly stated event.
+- If the words describe a clear loss, bad news, or distress, then a positive or animated voice/face is COPING or MASKING — read it as bittersweet, holding-it-together, or a brave face; NEVER as happy or celebratory.
+- Only let the body lead when the WORDS themselves are vague ("I'm fine", "it's whatever").
+- Do NOT assume a hidden darker feeling: a plainly positive statement with a neutral face is simply positive. People don't smile constantly, so a neutral face is never negative.
+Use recent context only to follow the thread (e.g. 'something more upbeat' refers to the last set); weight the CURRENT message most. If a calibration note is given, this person tends to rate their own feeling differently from a literal read — nudge the pleasantness toward their tendency.
+Rate the appraisals (1-5). Then recommend five things for this mood.
 - Default to MUSIC. If they ask for a different medium, switch: a movie, a TV show, a book, or a podcast.
 - If they name a GENRE, style, era, language, or artist, it is a FIRM constraint: EVERY pick MUST be in it. Let the sensed mood only steer WHICH ones within that genre (e.g. bittersweet pop, not a ballad from another genre). If their words and their tone/face disagree, honor the genre and choose ones that hold BOTH the bright and the heavy.
 Pick REAL, well-known titles that are easy to find.
@@ -27,7 +38,7 @@ Return ONLY this JSON:
 {{
  "mood": "<one or two words>",
  "medium": "music" | "movie" | "show" | "book" | "podcast",
- "appraisal": {{"pleasantness": <1-5>, "control": <1-5>, "self_responsibility": <1-5>, "other_responsibility": <1-5>}},
+ "appraisal": {{"pleasantness": <1-5>, "arousal": <1-5>, "control": <1-5>, "self_responsibility": <1-5>, "other_responsibility": <1-5>}},
  "sensed": "<one short line: what their voice/face added; '' if typed only>",
  "note": "<one warm, specific sentence, no cliches>",
  "strategy": "match",
@@ -52,18 +63,25 @@ def transcribe(raw, ext):
         try: os.unlink(f.name)
         except: pass
 
-def ask(text, voice, face, history, prefer):
+def ask(text, voice, face, history, prefer, calib="", calib_bias=0):
     want = detect_medium(text)
     mline = f"IMPORTANT: the person is asking for a {want}, NOT music. Every pick MUST be a real {want}." if want else "Default to MUSIC unless they clearly ask for a movie, show, book or podcast."
     pline = ((" The person CHOSE to be lifted: pick genuinely UPLIFTING, warm, energizing songs that gently raise the mood (NOT sad or heavy ones); strategy MUST be \"lift\"." if prefer=="lift" else " The person CHOSE to sit with it: pick songs that meet and validate the feeling; strategy MUST be \"match\".") if prefer in ("match","lift") else "")
-    body = json.dumps({"model": MODEL, "temperature": 0.7,
+    body = json.dumps({"model": MODEL, "temperature": 0.4,
         "messages":[{"role":"system","content":SYS},
-                    {"role":"user","content":PROMPT.format(text=text, voice=voice or "(none)", face=face or "(camera off)", history=history or "(none)") + "\n" + mline + pline}]}).encode()
+                    {"role":"user","content":PROMPT.format(text=text, voice=voice or "(none)", face=face or "(camera off)", history=history or "(none)", calib=calib or "(none)") + "\n" + mline + pline}]}).encode()
     req = urllib.request.Request(OLLAMA, data=body, headers={"Content-Type":"application/json"})
     with urllib.request.urlopen(req, timeout=120) as r:
         c = json.load(r)["choices"][0]["message"]["content"]
     st,e = c.find("{"), c.rfind("}")
     out = json.loads(c[st:e+1])
+    try:                                      # deterministic per-user calibration from SAM feedback
+        b = float(calib_bias or 0)
+        ap = out.get("appraisal")
+        if b and isinstance(ap, dict) and ap.get("pleasantness"):
+            ap["pleasantness"] = max(1, min(5, round(ap["pleasantness"] + 0.5*b)))
+            out["calibrated"] = round(b, 1)
+    except Exception: pass
     if want: out["medium"] = want
     if prefer in ("match","lift"): out["strategy"] = prefer
     return out
@@ -122,7 +140,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             return
         if self.path == "/suggest":
             d = json.loads(raw)
-            try: self._send(200, ask(d.get("text",""), d.get("voice",""), d.get("face",""), d.get("history",""), d.get("prefer","")))
+            try: self._send(200, ask(d.get("text",""), d.get("voice",""), d.get("face",""), d.get("history",""), d.get("prefer",""), d.get("calib",""), d.get("calib_bias",0)))
             except Exception as ex: self._send(500, {"error":str(ex)[:200]})
             return
         self.send_error(404)
